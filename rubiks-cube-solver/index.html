@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Enter your scrambled 3x3 Rubik's Cube colors and follow a move-by-move solution.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Rubik's Cube Solver</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#f4f7fb;--muted:#a8b4c7;--accent:#75e0bd;--line:#2b3b53;--danger:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#172740 0,#0b1220 48%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{width:min(900px,100%);margin:auto;padding:24px 16px 48px}
+header{text-align:center;margin:6px auto 22px}h1{font-size:clamp(27px,6vw,40px);line-height:1.1;margin:0 0 8px;letter-spacing:-1px}header p{color:var(--muted);margin:0}
+.panel{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}
+h2{font-size:18px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px;margin:0 0 14px}
+.palette{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.swatch{width:39px;height:39px;border:3px solid #ffffff30;border-radius:12px;cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px #0003}
+.swatch[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:3px}
+.swatch span{position:absolute;inset:0;display:grid;place-items:center;color:#111;font-weight:900;text-shadow:0 1px 2px #fff8}
+.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center;max-width:620px;margin:0 auto}
+.face{min-width:0;text-align:center}.face h3{font-size:12px;color:var(--muted);margin:0 0 5px;letter-spacing:1px}
+.face-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;background:#050a12;border-radius:9px;aspect-ratio:1}
+.sticker{border:0;border-radius:4px;min-width:0;aspect-ratio:1;cursor:pointer;box-shadow:inset 0 0 0 1px #0003;touch-action:manipulation}
+.sticker.center{cursor:pointer;box-shadow:inset 0 0 0 2px #ffffffb0}
+.face-U{grid-column:2}.face-L{grid-column:1;grid-row:2}.face-F{grid-column:2;grid-row:2}.face-R{grid-column:3;grid-row:2}.face-B{grid-column:4;grid-row:2}.face-D{grid-column:2;grid-row:3}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;font-weight:750;cursor:pointer;touch-action:manipulation}
+.primary{background:var(--accent);color:#082019}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{color:#ffd0d0;background:#4b2630;border:1px solid #75404b}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.primary:disabled,.secondary:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:13px;color:var(--muted);text-align:center;min-height:20px;margin-top:10px}.status.error{color:var(--danger)}
+.legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}
+#solverPanel{display:none}.move-card{text-align:center;background:#0c1625;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.move-big{font-size:54px;font-weight:850;line-height:1.1;color:var(--accent);letter-spacing:-2px}
+.move-desc{font-size:16px;margin:8px 0 2px}.progress{height:8px;background:#26364d;border-radius:9px;overflow:hidden;margin:14px 0}.progress>div{height:100%;background:var(--accent);width:0;transition:width .2s}
+.step-meta{color:var(--muted);font-size:13px}.solution{color:var(--muted);font-size:13px;line-height:1.9;overflow-wrap:anywhere}.solution .active{color:var(--accent);font-weight:800}
+.move-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:20px 0 0}
+@media(max-width:520px){main{padding:18px 10px 34px}.panel{padding:14px;border-radius:16px}.faces{gap:5px}.face-grid{gap:2px;padding:3px}.face h3{font-size:10px}.sticker{border-radius:3px}.swatch{width:35px;height:35px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Rubik's Cube Solver</h1><p>Enter the colors. Get a solution. Follow one turn at a time.</p></header>
+<section class="panel" id="inputPanel">
+<h2>1. Enter your cube colors</h2>
+<p class="hint">Hold your cube with the <b>white center on top</b> and the <b>green center facing you</b>. The six center squares identify each face. Tap a color below, then tap the matching squares. You can also change a center square if your cube uses a different color arrangement.</p>
+<div class="palette" id="palette" aria-label="Choose a sticker color"></div>
+<div class="faces" id="faces" aria-label="Six cube faces"></div>
+<div class="legend"><span>U = Up</span><span>R = Right</span><span>F = Front</span><span>D = Down</span><span>L = Left</span><span>B = Back</span></div>
+<div class="actions"><button class="primary" id="solveBtn">Solve my cube</button><button class="secondary" id="resetBtn">Reset colors</button><button class="secondary" id="sampleBtn">Load example scramble</button></div>
+<div class="status" id="inputStatus" role="status">Choose a color, then tap the squares to match your real cube.</div>
+</section>
+<section class="panel" id="solverPanel">
+<h2>2. Follow the solution</h2>
+<p class="hint">Make the shown turn on your physical cube, then tap Next. The face pattern below updates after every move.</p>
+<div class="move-card">
+<div class="step-meta" id="stepMeta">Move 0 of 0</div>
+<div class="move-big" id="moveBig">Ready</div>
+<div class="move-desc" id="moveDesc">Your cube is ready to solve.</div>
+<div class="progress"><div id="progressBar"></div></div>
+<div class="step-meta" id="progressText"></div>
+</div>
+<div class="faces" id="progressFaces"></div>
+<div class="move-controls" style="margin-top:16px"><button class="secondary" id="prevBtn">Previous</button><button class="primary" id="nextBtn">Next move</button></div>
+<div class="solution" id="solutionText" style="margin-top:14px"></div>
+<div class="actions"><button class="secondary" id="startOverBtn">Enter another cube</button></div>
+<div class="status" id="solveStatus" role="status"></div>
+</section>
+<p class="note">A 3×3 solver. Keep the cube oriented the same way while following the moves. The solver needs an internet connection the first time it loads.</p>
+</main>
+<script type="module">
+const COLORS=[{id:'W',name:'White',hex:'#f5f5f0'},{id:'Y',name:'Yellow',hex:'#ffd928'},{id:'R',name:'Red',hex:'#e53935'},{id:'O',name:'Orange',hex:'#ff8b25'},{id:'B',name:'Blue',hex:'#287be0'},{id:'G',name:'Green',hex:'#16a66a'}];
+const FACES=['U','L','F','R','B','D'];
+const DEFAULT={U:'W',R:'R',F:'G',D:'Y',L:'O',B:'B'};
+let state={},selected='W',solution=[],step=0,startString='',CubeClass=null,solveFn=null,initSolverFn=null;
+const $=id=>document.getElementById(id);
+function fresh(){state={};for(const f of ['U','R','F','D','L','B'])state[f]=Array(9).fill(DEFAULT[f]);}
+function color(id){return COLORS.find(c=>c.id===id)?.hex||'#888'}
+function drawPalette(){ $('palette').innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c.hex;b.setAttribute('aria-label',c.name);b.setAttribute('aria-pressed',String(selected===c.id));b.innerHTML='<span>'+c.id+'</span>';b.onclick=()=>{selected=c.id;drawPalette()};$('palette').append(b)})}
+function drawFaces(target='faces',data=state){const root=$(target);root.innerHTML='';FACES.forEach(face=>{const box=document.createElement('div');box.className='face face-'+face;const h=document.createElement('h3');h.textContent=({U:'UP (U)',L:'LEFT (L)',F:'FRONT (F)',R:'RIGHT (R)',B:'BACK (B)',D:'DOWN (D)'})[face];box.append(h);const grid=document.createElement('div');grid.className='face-grid';data[face].forEach((c,i)=>{const b=document.createElement('button');b.className='sticker'+(i===4?' center':'');b.style.background=color(c);b.setAttribute('aria-label',face+' square '+(i+1)+': '+(COLORS.find(x=>x.id===c)?.name||'unknown'));b.onclick=()=>{if(target!=='faces')return;state[face][i]=selected;drawFaces()};grid.append(b)});box.append(grid);root.append(box)})}
+function setStatus(message,error=false){$('inputStatus').textContent=message;$('inputStatus').className='status'+(error?' error':'')}
+function getFacelet(){const centerToFace={};for(const f of ['U','R','F','D','L','B']){const c=state[f][4];if(centerToFace[c])throw Error('Two faces have the same center color. Each face must have a different center color.');centerToFace[c]=f}if(Object.keys(centerToFace).length!==6)throw Error('All six center squares must have different colors.');let out='';for(const f of ['U','R','F','D','L','B'])for(const c of state[f]){if(!centerToFace[c])throw Error('A square uses a color that is not one of the six center colors.');out+=centerToFace[c]}return out}
+function showStateFromCube(cube){const s=cube.asString();const faces={};let p=0;for(const f of ['U','R','F','D','L','B']){faces[f]=[];for(let i=0;i<9;i++){const faceChar=s[p++];const center=s[['U','R','F','D','L','B'].indexOf(faceChar)*9+4];const colorForFace=state[faceChar]?.[4];faces[f].push(colorForFace||DEFAULT[faceChar])}}return faces}
+function moveDescription(m){const face={R:'right',L:'left',U:'top',D:'bottom',F:'front',B:'back'}[m[0]];const suffix=m.slice(1);if(suffix==='2')return 'Turn the '+face+' face halfway around (180°).';if(suffix==="'")return 'Turn the '+face+' face counterclockwise (90°), looking directly at that face.';return 'Turn the '+face+' face clockwise (90°), looking directly at that face.'}
+function renderStep(){const total=solution.length;$('stepMeta').textContent='Move '+step+' of '+total;if(step===total){$('moveBig').textContent='✓';$('moveDesc').textContent='Cube solved! All six faces should now be one solid color.';$('nextBtn').textContent='Solved';$('nextBtn').disabled=true}else{$('moveBig').textContent=solution[step];$('moveDesc').textContent=moveDescription(solution[step]);$('nextBtn').textContent=step===total-1?'Finish':'Next move';$('nextBtn').disabled=false}
+$('prevBtn').disabled=step===0;$('progressBar').style.width=(total?step/total*100:0)+'%';$('progressText').textContent=step+' / '+total+' moves completed';const cube=CubeClass.fromString(startString);if(step)cube.move(solution.slice(0,step).join(' '));const faces=showStateFromCube(cube);drawFaces('progressFaces',faces);$('solutionText').innerHTML='<b>Full solution:</b> '+solution.map((m,i)=>'<span class="'+(i===step?'active':'')+'">'+m+'</span>').join(' · ');if(step===total)$('solveStatus').textContent='Well done! Your cube should be solved.';else $('solveStatus').textContent='After making the turn, press Next move.'}
+async function solveCube(){try{const facelet=getFacelet();if(!COLORS.every(c=>facelet.split('').filter(x=>x===x).length>0)){}const counts={};for(const ch of facelet)counts[ch]=(counts[ch]||0)+1;const bad=Object.entries(counts).filter(([,n])=>n!==9);if(bad.length||Object.keys(counts).length!==6)throw Error('Each of the six colors must appear exactly 9 times. Check your color entries.');setStatus('Checking your cube and preparing the solver…');$('solveBtn').disabled=true;
+if(!CubeClass){const lib=await import('https://esm.sh/rubik-solver');CubeClass=lib.Cube;solveFn=lib.solve;initSolverFn=lib.initSolver}
+const cube=CubeClass.fromString(facelet);const verdict=cube.verify();if(verdict!==true)throw Error(typeof verdict==='string'?verdict:'This color arrangement is not a valid 3×3 cube. Check the stickers and try again.');
+setStatus('Preparing the solving engine. The first setup may take a few seconds…');await new Promise(r=>setTimeout(r,30));initSolverFn();const answer=solveFn(cube,22);if(!answer)throw Error('The solver could not find a solution. Please check the colors and try again.');
+solution=answer.trim()?answer.trim().split(/\s+/):[];startString=facelet;step=0;$('inputPanel').style.display='none';$('solverPanel').style.display='block';renderStep();$('solveStatus').textContent='Solution found: '+solution.length+' moves.';window.scrollTo({top:0,behavior:'smooth'});
+}catch(e){setStatus(e.message||'Something went wrong. Please check your cube colors.',true)}finally{$('solveBtn').disabled=false}}
+$('solveBtn').onclick=solveCube;$('resetBtn').onclick=()=>{fresh();selected='W';drawPalette();drawFaces();setStatus('Colors reset. Enter your cube again.')};
+$('sampleBtn').onclick=()=>{if(!CubeClass){setStatus('Load a cube first, then try the sample after the solver has loaded.');return} };
+$('prevBtn').onclick=()=>{if(step>0){step--;renderStep()}};$('nextBtn').onclick=()=>{if(step<solution.length){step++;renderStep()}};
+$('startOverBtn').onclick=()=>{$('solverPanel').style.display='none';$('inputPanel').style.display='block';setStatus('You can edit the colors and solve another cube.');window.scrollTo({top:0,behavior:'smooth'})};
+fresh();drawPalette();drawFaces();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
