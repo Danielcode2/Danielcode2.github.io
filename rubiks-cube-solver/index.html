@@ -37,11 +37,25 @@ button{font:inherit;border:0;border-radius:12px;padding:12px 16px;font-weight:75
 .move-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .note{font-size:12px;color:var(--muted);text-align:center;margin:20px 0 0}
 @media(max-width:520px){main{padding:18px 10px 34px}.panel{padding:14px;border-radius:16px}.faces{gap:5px}.face-grid{gap:2px;padding:3px}.face h3{font-size:10px}.sticker{border-radius:3px}.swatch{width:35px;height:35px}}
-</style>
+
+/* Beginner 3D move guide */
+.guide-stage{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1fr);gap:12px;align-items:center;background:#0b1525;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0 16px;min-height:220px}
+.cube-scene{height:190px;display:grid;place-items:center;perspective:650px;overflow:visible}
+.cube3d{width:126px;height:126px;position:relative;transform-style:preserve-3d;transform:rotateX(-25deg) rotateY(-35deg);transition:transform .5s}
+.cube-face{position:absolute;left:0;top:0;width:126px;height:126px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;background:#05080e;border:2px solid #05080e;border-radius:7px;backface-visibility:hidden}
+.cube-face.front{transform:translateZ(63px)}.cube-face.back{transform:rotateY(180deg) translateZ(63px)}.cube-face.right{transform:rotateY(90deg) translateZ(63px)}.cube-face.left{transform:rotateY(-90deg) translateZ(63px)}.cube-face.top{transform:rotateX(90deg) translateZ(63px)}.cube-face.bottom{transform:rotateX(-90deg) translateZ(63px)}
+.cube-tile{border-radius:4px;box-shadow:inset 0 0 0 1px #0004}
+.cube-face.active{outline:3px solid var(--accent);outline-offset:4px;animation:faceTurn .85s ease-in-out}
+@keyframes faceTurn{0%{filter:brightness(1);transform:var(--face-transform) rotateZ(0)}50%{filter:brightness(1.8)}100%{filter:brightness(1);transform:var(--face-transform) rotateZ(360deg)}}
+.cube-face.front{--face-transform:translateZ(63px)}.cube-face.back{--face-transform:rotateY(180deg) translateZ(63px)}.cube-face.right{--face-transform:rotateY(90deg) translateZ(63px)}.cube-face.left{--face-transform:rotateY(-90deg) translateZ(63px)}.cube-face.top{--face-transform:rotateX(90deg) translateZ(63px)}.cube-face.bottom{--face-transform:rotateX(-90deg) translateZ(63px)}
+.guide-copy{text-align:center}.guide-arrow{font-size:46px;line-height:1.1;color:var(--accent);font-weight:900}.guide-face-name{font-size:18px;font-weight:800;margin:6px 0}.guide-small{font-size:12px;color:var(--muted);line-height:1.45}
+.guide-tip{background:#17263a;border-radius:12px;padding:10px 12px;color:#dce8f8;font-size:13px;margin:8px 0 14px}
+@media(max-width:430px){.guide-stage{grid-template-columns:1fr;gap:0;padding:10px}.cube-scene{height:175px}.cube3d{transform:scale(.88) rotateX(-25deg) rotateY(-35deg)}}
+\n</style>
 </head>
 <body>
 <main>
-<header><h1>Rubik's Cube Solver</h1><p>Enter the colors. Get a solution. Follow one turn at a time.</p></header>
+<header><h1>Rubik's Cube Solver</h1><p>Enter your colors. Watch the 3D guide. Solve one turn at a time.</p></header>
 <section class="panel" id="inputPanel">
 <h2>1. Enter your cube colors</h2>
 <p class="hint">Hold your cube with the <b>white center on top</b> and the <b>green center facing you</b>. The six center squares identify each face. Tap a color below, then tap the matching squares. You can also change a center square if your cube uses a different color arrangement.</p>
@@ -53,7 +67,16 @@ button{font:inherit;border:0;border-radius:12px;padding:12px 16px;font-weight:75
 </section>
 <section class="panel" id="solverPanel">
 <h2>2. Follow the solution</h2>
-<p class="hint">Make the shown turn on your physical cube, then tap Next. The face pattern below updates after every move.</p>
+<p class="hint">Follow the highlighted side of the 3D cube. The animation shows which face to turn and which direction to move it.</p>\n<div class="guide-stage" aria-label="Animated three-dimensional cube move guide">
+<div class="cube-scene"><div class="cube3d" id="cube3d">
+<div class="cube-face front" data-face="F"></div><div class="cube-face back" data-face="B"></div>
+<div class="cube-face right" data-face="R"></div><div class="cube-face left" data-face="L"></div>
+<div class="cube-face top" data-face="U"></div><div class="cube-face bottom" data-face="D"></div>
+</div></div>
+<div class="guide-copy"><div class="guide-arrow" id="guideArrow">↻</div><div class="guide-face-name" id="guideFaceName">Front face</div><div class="guide-small" id="guideInstruction">The highlighted side is the side you need to turn.</div></div>
+</div>
+<div class="guide-tip">💡 Keep the cube facing the same way. Turn only the highlighted side, then tap <b>Next move</b>.</div>
+
 <div class="move-card">
 <div class="step-meta" id="stepMeta">Move 0 of 0</div>
 <div class="move-big" id="moveBig">Ready</div>
@@ -67,7 +90,7 @@ button{font:inherit;border:0;border-radius:12px;padding:12px 16px;font-weight:75
 <div class="actions"><button class="secondary" id="startOverBtn">Enter another cube</button></div>
 <div class="status" id="solveStatus" role="status"></div>
 </section>
-<p class="note">A 3×3 solver. Keep the cube oriented the same way while following the moves. The solver needs an internet connection the first time it loads.</p>
+<p class="note">A 3×3 solver. Keep the cube facing the same way. Follow the highlighted side and animated turn guide. The solver needs an internet connection the first time it loads.</p>
 </main>
 <script type="module">
 const COLORS=[{id:'W',name:'White',hex:'#f5f5f0'},{id:'Y',name:'Yellow',hex:'#ffd928'},{id:'R',name:'Red',hex:'#e53935'},{id:'O',name:'Orange',hex:'#ff8b25'},{id:'B',name:'Blue',hex:'#287be0'},{id:'G',name:'Green',hex:'#16a66a'}];
@@ -83,8 +106,25 @@ function setStatus(message,error=false){$('inputStatus').textContent=message;$('
 function getFacelet(){const centerToFace={};for(const f of ['U','R','F','D','L','B']){const c=state[f][4];if(centerToFace[c])throw Error('Two faces have the same center color. Each face must have a different center color.');centerToFace[c]=f}if(Object.keys(centerToFace).length!==6)throw Error('All six center squares must have different colors.');let out='';for(const f of ['U','R','F','D','L','B'])for(const c of state[f]){if(!centerToFace[c])throw Error('A square uses a color that is not one of the six center colors.');out+=centerToFace[c]}return out}
 function showStateFromCube(cube){const s=cube.asString();const faces={};let p=0;for(const f of ['U','R','F','D','L','B']){faces[f]=[];for(let i=0;i<9;i++){const faceChar=s[p++];const center=s[['U','R','F','D','L','B'].indexOf(faceChar)*9+4];const colorForFace=state[faceChar]?.[4];faces[f].push(colorForFace||DEFAULT[faceChar])}}return faces}
 function moveDescription(m){const face={R:'right',L:'left',U:'top',D:'bottom',F:'front',B:'back'}[m[0]];const suffix=m.slice(1);if(suffix==='2')return 'Turn the '+face+' face halfway around (180°).';if(suffix==="'")return 'Turn the '+face+' face counterclockwise (90°), looking directly at that face.';return 'Turn the '+face+' face clockwise (90°), looking directly at that face.'}
-function renderStep(){const total=solution.length;$('stepMeta').textContent='Move '+step+' of '+total;if(step===total){$('moveBig').textContent='✓';$('moveDesc').textContent='Cube solved! All six faces should now be one solid color.';$('nextBtn').textContent='Solved';$('nextBtn').disabled=true}else{$('moveBig').textContent=solution[step];$('moveDesc').textContent=moveDescription(solution[step]);$('nextBtn').textContent=step===total-1?'Finish':'Next move';$('nextBtn').disabled=false}
-$('prevBtn').disabled=step===0;$('progressBar').style.width=(total?step/total*100:0)+'%';$('progressText').textContent=step+' / '+total+' moves completed';const cube=CubeClass.fromString(startString);if(step)cube.move(solution.slice(0,step).join(' '));const faces=showStateFromCube(cube);drawFaces('progressFaces',faces);$('solutionText').innerHTML='<b>Full solution:</b> '+solution.map((m,i)=>'<span class="'+(i===step?'active':'')+'">'+m+'</span>').join(' · ');if(step===total)$('solveStatus').textContent='Well done! Your cube should be solved.';else $('solveStatus').textContent='After making the turn, press Next move.'}
+
+function draw3DCube(data,move){
+ const names={U:'top',D:'bottom',F:'front',B:'back',L:'left',R:'right'};
+ document.querySelectorAll('.cube-face').forEach(el=>{
+   const face=el.dataset.face;el.innerHTML='';
+   (data[face]||Array(9).fill(DEFAULT[face])).forEach(c=>{
+     const tile=document.createElement('div');tile.className='cube-tile';tile.style.background=color(c);el.append(tile);
+   });
+   el.classList.remove('active');
+ });
+ const face=move?move[0]:'F';const el=document.querySelector('.cube-face[data-face="'+face+'"]');
+ if(el){void el.offsetWidth;el.classList.add('active')}
+ const clockwise=!move||(!move.includes("'"));
+ $('guideArrow').textContent=move?(move.includes('2')?'↻ 180°':(clockwise?'↻':'↺')):'↻';
+ $('guideFaceName').textContent=({U:'Top face',D:'Bottom face',F:'Front face',B:'Back face',L:'Left face',R:'Right face'})[face]||'Cube';
+ $('guideInstruction').textContent=move?((move.includes('2')?'Turn this face halfway around. ':clockwise?'Turn this face clockwise. ':'Turn this face counterclockwise. ')+'Look directly at the face you are turning.'):'The highlighted side is the side you need to turn.';
+}
+\nfunction renderStep(){const total=solution.length;$('stepMeta').textContent='Move '+step+' of '+total;if(step===total){$('moveBig').textContent='✓';$('moveDesc').textContent='Cube solved! All six faces should now be one solid color.';$('nextBtn').textContent='Solved';$('nextBtn').disabled=true}else{$('moveBig').textContent=solution[step];$('moveDesc').textContent=moveDescription(solution[step]);$('nextBtn').textContent=step===total-1?'Finish':'Next move';$('nextBtn').disabled=false}
+$('prevBtn').disabled=step===0;$('progressBar').style.width=(total?step/total*100:0)+'%';$('progressText').textContent=step+' / '+total+' moves completed';const cube=CubeClass.fromString(startString);if(step)cube.move(solution.slice(0,step).join(' '));const faces=showStateFromCube(cube);drawFaces('progressFaces',faces);draw3DCube(faces,solution[step]||null);$('solutionText').innerHTML='<b>Full solution:</b> '+solution.map((m,i)=>'<span class="'+(i===step?'active':'')+'">'+m+'</span>').join(' · ');if(step===total)$('solveStatus').textContent='Well done! Your cube should be solved.';else $('solveStatus').textContent='After making the turn, press Next move.'}
 async function solveCube(){try{const facelet=getFacelet();if(!COLORS.every(c=>facelet.split('').filter(x=>x===x).length>0)){}const counts={};for(const ch of facelet)counts[ch]=(counts[ch]||0)+1;const bad=Object.entries(counts).filter(([,n])=>n!==9);if(bad.length||Object.keys(counts).length!==6)throw Error('Each of the six colors must appear exactly 9 times. Check your color entries.');setStatus('Checking your cube and preparing the solver…');$('solveBtn').disabled=true;
 if(!CubeClass){const lib=await import('https://esm.sh/rubik-solver');CubeClass=lib.Cube;solveFn=lib.solve;initSolverFn=lib.initSolver}
 const cube=CubeClass.fromString(facelet);const verdict=cube.verify();if(verdict!==true)throw Error(typeof verdict==='string'?verdict:'This color arrangement is not a valid 3×3 cube. Check the stickers and try again.');
